@@ -179,6 +179,60 @@ class TestDateParser(unittest.TestCase):
         with self.assertRaises(ValueError):
             parser.parse("2028/02")
 
+    
+    # Written month names and ordinal endings
+    def test_written_month_names(self):
+        self.assertEqual(
+            self.parser.parse("November 23, 2026"),
+            date(2026, 11, 23)
+        )
+        self.assertEqual(
+            self.parser.parse("January 1, 2028"),
+            date(2028, 1, 1)
+        )
+
+    def test_ordinal_endings(self):
+        self.assertEqual(
+            self.parser.parse("November 23rd"),
+            date(2026, 11, 23)
+        )
+        self.assertEqual(
+            self.parser.parse("January 1st, 2028"),
+            date(2028, 1, 1)
+        )
+        self.assertEqual(
+            self.parser.parse("February 22nd"),
+            date(2026, 2, 22)
+        )
+
+    def test_written_dates_with_two_digit_year(self):
+        self.assertEqual(
+            self.parser.parse("November 23rd, 26"),
+            date(2026, 11, 23)
+        )
+        self.assertEqual(
+            self.parser.parse("December 25, 75"),
+            date(1975, 12, 25)
+        )
+
+    def test_find_written_dates(self):
+        self.assertEqual(
+            self.parser.find_dates(
+                "Exam November 23rd, 2026 and meeting December 5."
+            ),
+            [date(2026, 11, 23), date(2026, 12, 5)]
+        )
+
+    def test_invalid_written_dates(self):
+        for text in (
+            "February 30, 2026",
+            "November 32nd",
+            "January 1th",
+            "November 23, 2026, 2027"
+        ):
+            with self.subTest(text=text):
+                with self.assertRaises(ValueError):
+                    self.parser.parse(text)
 
 if __name__ == "__main__":
     unittest.main()

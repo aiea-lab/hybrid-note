@@ -8,6 +8,12 @@ class DateParser:
         "friday", "saturday", "sunday"
     )
 
+    MONTHS = (
+        "january", "february", "march", "april",
+        "may", "june", "july", "august",
+        "september", "october", "november", "december"
+    )
+
     def __init__(self, today=None):
         self.today = today if today is not None else date.today()
 
@@ -31,11 +37,53 @@ class DateParser:
         else:
             return 1900 + year
 
+    def _parse_written_date(self, text):
+        pattern = (
+            r"([a-z]+)\s+(\d{1,2})(st|nd|rd|th)?"
+            r"(?:,?\s+(\d{2}|\d{4}))?"
+        )
+
+        match = re.fullmatch(pattern, text)
+
+        if not match:
+            raise ValueError(f"Unrecognized date: {text!r}")
+
+        month_name, day, suffix, year = match.groups()
+
+        if month_name not in self.MONTHS:
+            raise ValueError(f"Invalid month: {month_name}")
+
+        month = self.MONTHS.index(month_name) + 1
+        day = int(day)
+
+        if suffix:
+            if 10 <= day % 100 <= 20:
+                expected = "th"
+            else:
+                expected = {
+                    1: "st", 2: "nd", 3: "rd"
+                }.get(day % 10, "th")
+
+            if suffix != expected:
+                raise ValueError(f"Invalid ordinal: {day}{suffix}")
+
+        if year is None:
+            year = self.today.year
+        elif len(year) == 2:
+            year = self._convert_year(int(year))
+        else:
+            year = int(year)
+
+        return date(year, month, day)
+
     def parse(self, text):
         text = text.strip().lower()
 
         if text in self.WEEKDAYS:
             return self.get_date(text)
+
+        if any(text.startswith(month + " ") for month in self.MONTHS):
+            return self._parse_written_date(text)
 
         # Atleast 2 numbers with 1 seperator required to be a valid date
         pattern = r"\d{1,4}(?:\s*[-/.\\]\s*\d{1,4}){1,2}"
@@ -112,10 +160,14 @@ class DateParser:
 
     # Returns a list of dates found in the text
     def find_dates(self, text):
+        months = "|".join(self.MONTHS)
+
         pattern = (
             r"(?<![\w/\\-])"
             r"\d{1,4}(?:\s*[-/.\\]\s*\d{1,4}){1,2}"
             r"(?![\w/\\-]|\.\d)"
+            rf"|\b(?:{months})\s+\d{{1,2}}"
+            r"(?:st|nd|rd|th)?(?:,?\s+\d{2,4})?\b"
             r"|\b(?:monday|tuesday|wednesday|thursday|"
             r"friday|saturday|sunday)\b"
         )
