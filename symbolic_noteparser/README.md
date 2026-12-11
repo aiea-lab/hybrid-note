@@ -29,3 +29,15 @@ The parser is currently based on the following symbol types:
 - Table
 - Graph/Chart
 - Star/Exclamation 
+
+## Table of Contents
+
+`make_toc.py` builds `TOC.md` from the parsed JSON. Each page's title comes from its underlined text (EmphasisNode elements), since that is how headings appear in the notes. It runs offline and needs no API key:
+
+```
+python3 make_toc.py outputs/raw/*.json
+```
+
+## Future Work
+
+- Generate page titles directly from the note images with Claude, instead of from the underlined headings. This would also title pages that have no underlined text. `make_toc_claude.py` is a draft of this; it needs an Anthropic API key with credits.
